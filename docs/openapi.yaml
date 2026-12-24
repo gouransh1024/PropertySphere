@@ -1,0 +1,193 @@
+openapi: 3.1.0
+info:
+  title: PropertySphere REST API
+  version: 1.0.0
+  description: >
+    Property Listings, Rental Lifecycle, RBAC Security & Facility Management API.
+    All protected endpoints require a Bearer JWT access token.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local Development API
+paths:
+  /auth/login:
+    post:
+      summary: Sign in and receive JWT access + refresh tokens
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200": { description: Authenticated }
+        "401": { description: Invalid credentials }
+  /auth/register:
+    post:
+      summary: Register a prospective tenant, owner, or broker
+      tags: [Auth]
+      responses:
+        "201": { description: Account created }
+        "409": { description: Email already exists }
+  /listings:
+    get:
+      summary: Search public active property listings (supports city, type, bedrooms, furnished, geo radius)
+      tags: [Listings]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: city
+          in: query
+          schema: { type: string }
+        - name: minBedrooms
+          in: query
+          schema: { type: integer }
+        - name: furnished
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200": { description: Paginated listings array }
+    post:
+      summary: Publish a new listing (owner, broker, admin)
+      tags: [Listings]
+      responses:
+        "201": { description: Listing created }
+        "409": { description: Unit unavailable due to active lease }
+  /properties:
+    get:
+      summary: List role-scoped properties
+      tags: [Properties]
+      responses:
+        "200": { description: Scoped properties }
+    post:
+      summary: Create a property (owner, admin)
+      tags: [Properties]
+      responses:
+        "201": { description: Property created }
+  /inquiries:
+    get:
+      summary: List role-scoped inquiries
+      tags: [Inquiries]
+      responses:
+        "200": { description: Inquiries list }
+    post:
+      summary: Submit an inquiry for a listing
+      tags: [Inquiries]
+      responses:
+        "201": { description: Inquiry created }
+  /visits:
+    get:
+      summary: List site visits
+      tags: [Visits]
+      responses:
+        "200": { description: Site visits }
+    post:
+      summary: Request a site visit
+      tags: [Visits]
+      responses:
+        "201": { description: Site visit requested }
+  /applications:
+    get:
+      summary: List role-scoped rental applications
+      tags: [Applications]
+      responses:
+        "200": { description: Applications list }
+    post:
+      summary: Submit a rental application (duplicate active applications blocked with 409)
+      tags: [Applications]
+      responses:
+        "201": { description: Application submitted }
+        "409": { description: Duplicate active application }
+  /applications/{id}/decision:
+    patch:
+      summary: Approve or reject an application (owner, admin). Approval generates pending sandbox lease.
+      tags: [Applications]
+      responses:
+        "200": { description: Decision recorded }
+        "409": { description: Overlapping lease conflict }
+  /leases:
+    get:
+      summary: List role-scoped leases
+      tags: [Leases]
+      responses:
+        "200": { description: Leases list }
+    post:
+      summary: Create lease (blocks overlapping active/pending leases on same unit with 409)
+      tags: [Leases]
+      responses:
+        "201": { description: Lease created }
+        "409": { description: Overlapping active lease blocked }
+  /leases/{id}/sign-sandbox:
+    post:
+      summary: Complete non-legally-binding sandbox e-signature and activate lease
+      tags: [Leases]
+      responses:
+        "200": { description: Lease activated }
+  /leases/{id}/renew:
+    post:
+      summary: Renew an active lease
+      tags: [Leases]
+      responses:
+        "200": { description: Lease renewed }
+  /rent-schedules:
+    get:
+      summary: List role-scoped rent schedules
+      tags: [Rent]
+      responses:
+        "200": { description: Rent schedules }
+  /payments:
+    post:
+      summary: Record an idempotent sandbox payment
+      tags: [Payments]
+      responses:
+        "201": { description: Payment succeeded }
+        "200": { description: Idempotent replay returned }
+  /webhooks/payments:
+    post:
+      summary: HMAC-SHA256 verified sandbox payment webhook
+      tags: [Payments]
+      responses:
+        "200": { description: Verified }
+        "401": { description: Invalid HMAC signature }
+  /maintenance:
+    get:
+      summary: List role-scoped maintenance requests
+      tags: [Maintenance]
+      responses:
+        "200": { description: Maintenance tickets }
+    post:
+      summary: Create a maintenance request
+      tags: [Maintenance]
+      responses:
+        "201": { description: Ticket created }
+  /documents/{id}/download:
+    get:
+      summary: Verify RBAC and return signed sandbox download metadata
+      tags: [Documents]
+      responses:
+        "200": { description: Authorized download metadata }
+        "403": { description: Forbidden }
+  /analytics/portfolio:
+    get:
+      summary: Proxy to FastAPI analytics microservice (with resilient fallback)
+      tags: [Analytics]
+      responses:
+        "200": { description: Portfolio KPIs }
+  /admin/overview:
+    get:
+      summary: Admin-only system counts, users, and audit logs
+      tags: [Admin]
+      responses:
+        "200": { description: Admin overview }
+        "403": { description: Forbidden for non-admin roles }
+  /admin/incidents/simulate:
+    post:
+      summary: Admin-only Assessment 15 incident simulator
+      tags: [Admin]
+      responses:
+        "200": { description: Incident control evidence }

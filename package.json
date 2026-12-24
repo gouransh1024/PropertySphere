@@ -1,0 +1,17 @@
+{
+  "name": "propertysphere-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PropertySphere — Property Listings, Rental Lifecycle & Facility Management Platform",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:analytics": "python -m uvicorn app.main:app --app-dir analytics-service --host 0.0.0.0 --port 8000 --reload",
+    "test:backend": "npm --prefix backend test",
+    "test:frontend": "npm --prefix frontend test",
+    "test:analytics": "python -m pytest analytics-service/tests -v",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "generate:pdfs": "python scripts/generate_pdfs.py"
+  }
+}
